@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Car Thing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Car Thing">
+<meta name="format-detection" content="telephone=no">
+<style>
+* { box-sizing: border-box; -webkit-box-sizing: border-box; -webkit-tap-highlight-color: rgba(0,0,0,0); -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #121212; color: #fff;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+input, textarea { -webkit-user-select: text; user-select: text; font-family: inherit; }
+button { font-family: inherit; border: 0; background: none; color: inherit; padding: 0; margin: 0; cursor: pointer; outline: none; }
+svg { display: block; fill: currentColor; }
+
+#bg { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: #2a2a2a; -webkit-transition: background-color 1.2s; transition: background-color 1.2s; }
+#shade { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: -webkit-linear-gradient(top, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.55) 60%, rgba(0,0,0,0.85) 100%); background: linear-gradient(to bottom, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.55) 60%, rgba(0,0,0,0.85) 100%); }
+
+#player { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: none; }
+
+/* Barre du haut : presets + horloge */
+#topbar { position: absolute; left: 32px; right: 32px; top: 26px; height: 64px; }
+#presets { position: absolute; left: 0; top: 0; height: 64px; white-space: nowrap; }
+.preset { display: inline-block; position: relative; width: 150px; height: 64px; margin-right: 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.12); overflow: hidden; text-align: left; vertical-align: top; }
+.preset.active { background: rgba(255,255,255,0.28); }
+.preset img { position: absolute; left: 0; top: 0; width: 64px; height: 64px; }
+.preset .pnum { position: absolute; left: 8px; top: 6px; font-size: 11px; font-weight: 700; opacity: .6; }
+.preset .pname { position: absolute; left: 74px; right: 8px; top: 12px; bottom: 8px; font-size: 13px; line-height: 17px; font-weight: 600; overflow: hidden; white-space: normal; }
+.preset.noimg .pname { left: 12px; top: 12px; }
+.preset.empty .pname { left: 0; right: 0; text-align: center; top: 22px; opacity: .55; }
+#topright { position: absolute; right: 0; top: 0; height: 64px; }
+#clock { display: inline-block; vertical-align: middle; font-size: 30px; font-weight: 300; margin-right: 18px; line-height: 64px; }
+.iconbtn { display: inline-block; vertical-align: middle; width: 56px; height: 56px; border-radius: 28px; background: rgba(255,255,255,0.12); }
+.iconbtn svg { width: 28px; height: 28px; margin: 14px; }
+.iconbtn + .iconbtn { margin-left: 10px; }
+
+/* Zone principale */
+#art-wrap { position: absolute; left: 32px; top: 118px; width: 440px; height: 440px; border-radius: 8px; overflow: hidden;
+  background: rgba(255,255,255,0.08); box-shadow: 0 16px 40px rgba(0,0,0,0.5); -webkit-transition: -webkit-transform .25s, opacity .25s; transition: transform .25s, opacity .25s; }
+#art { width: 100%; height: 100%; display: block; }
+#art-wrap.sl { -webkit-transform: translateX(-40px); transform: translateX(-40px); opacity: .3; }
+#art-wrap.sr { -webkit-transform: translateX(40px); transform: translateX(40px); opacity: .3; }
+#art-wrap.press { -webkit-transform: scale(.97); transform: scale(.97); }
+#playflash { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 60px; background: rgba(0,0,0,0.55); opacity: 0; -webkit-transition: opacity .4s; transition: opacity .4s; }
+#playflash svg { width: 64px; height: 64px; margin: 28px; }
+#playflash.on { opacity: 1; -webkit-transition: none; transition: none; }
+
+#info { position: absolute; left: 506px; right: 32px; top: 118px; height: 440px; }
+#device-line { font-size: 13px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: #1ed760; height: 18px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#title { margin-top: 18px; font-size: 40px; line-height: 46px; font-weight: 700; max-height: 138px; overflow: hidden; }
+#artist { margin-top: 10px; font-size: 24px; line-height: 30px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#album { margin-top: 4px; font-size: 17px; line-height: 22px; opacity: .5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+#progress { position: absolute; left: 0; right: 0; bottom: 130px; height: 50px; }
+#bar { position: absolute; left: 0; right: 0; top: 0; height: 36px; }
+#bar-track { position: absolute; left: 0; right: 0; top: 15px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.25); overflow: hidden; }
+#bar-fill { height: 6px; width: 0; background: #fff; border-radius: 3px; }
+#times { position: absolute; left: 0; right: 0; top: 32px; text-align: left; font-size: 13px; opacity: .7; }
+#t-dur { float: right; }
+
+#controls { position: absolute; left: 0; right: 0; bottom: 36px; height: 84px; text-align: center; }
+.cbtn { display: inline-block; vertical-align: middle; width: 64px; height: 64px; margin: 0 6px; border-radius: 32px; opacity: .9; }
+.cbtn svg { width: 34px; height: 34px; margin: 15px; }
+.cbtn.small svg { width: 28px; height: 28px; margin: 18px; }
+.cbtn.on { color: #1ed760; opacity: 1; }
+#btn-play { width: 84px; height: 84px; border-radius: 42px; background: #fff; color: #000; opacity: 1; margin: 0 14px; }
+#btn-play svg { width: 44px; height: 44px; margin: 20px; }
+
+#bottom { position: absolute; left: 32px; right: 32px; bottom: 28px; height: 60px; }
+#btn-like { position: absolute; left: 0; top: 2px; width: 56px; height: 56px; }
+#btn-like svg { width: 32px; height: 32px; margin: 12px; }
+#btn-like.on { color: #1ed760; }
+#vol { position: absolute; left: 506px; right: 0; top: 0; height: 60px; }
+#vol-down, #vol-up { position: absolute; top: 2px; width: 56px; height: 56px; border-radius: 28px; background: rgba(255,255,255,0.12); }
+#vol-down { left: 0; } #vol-up { right: 0; }
+#vol-down svg, #vol-up svg { width: 26px; height: 26px; margin: 15px; }
+#vol-slider { position: absolute; left: 72px; right: 72px; top: 0; height: 60px; }
+#vol-track { position: absolute; left: 0; right: 0; top: 25px; height: 10px; border-radius: 5px; background: rgba(255,255,255,0.25); overflow: hidden; }
+#vol-fill { height: 10px; width: 50%; background: #fff; }
+#vol-label { position: absolute; left: 0; right: 0; top: 40px; text-align: center; font-size: 12px; opacity: .6; }
+#vol.disabled { opacity: .3; }
+
+#idle { position: absolute; left: 0; right: 0; top: 260px; text-align: center; display: none; }
+#idle h2 { font-size: 30px; font-weight: 600; margin: 0 0 12px; }
+#idle p { font-size: 17px; opacity: .7; margin: 0 0 26px; }
+.pill { display: inline-block; padding: 16px 30px; border-radius: 30px; background: #1ed760; color: #000; font-size: 17px; font-weight: 700; }
+.pill.ghost { background: rgba(255,255,255,0.15); color: #fff; }
+#player.is-idle #art-wrap, #player.is-idle #info, #player.is-idle #bottom { display: none; }
+#player.is-idle #idle { display: block; }
+
+/* Paysage uniquement */
+#rotate { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: #121212; z-index: 50; display: none; text-align: center; }
+#rotate div { position: absolute; left: 0; right: 0; top: 45%; font-size: 26px; font-weight: 600; }
+#rotate small { display: block; margin-top: 12px; font-size: 16px; font-weight: 400; opacity: .6; }
+@media (orientation: portrait) { #rotate { display: block; } }
+.down { opacity: .55 !important; }
+
+/* Feuilles (listes) */
+#sheet-back { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); display: none; z-index: 10; }
+#sheet { position: absolute; left: 50%; top: 60px; bottom: 60px; width: 600px; margin-left: -300px; background: #282828; border-radius: 14px; overflow: hidden; display: none; z-index: 11; }
+#sheet-head { height: 64px; border-bottom: 1px solid rgba(255,255,255,0.1); position: relative; }
+#sheet-title { position: absolute; left: 22px; right: 90px; top: 0; line-height: 64px; font-size: 20px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sheet-close { position: absolute; right: 12px; top: 10px; height: 44px; padding: 0 14px; font-size: 16px; color: #1ed760; font-weight: 600; }
+#sheet-body { position: absolute; left: 0; right: 0; top: 65px; bottom: 0; overflow-y: scroll; -webkit-overflow-scrolling: touch; }
+.row { display: block; width: 100%; position: relative; height: 72px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.row img, .row .ph { position: absolute; left: 16px; top: 10px; width: 52px; height: 52px; border-radius: 4px; background: #3a3a3a; }
+.row .rt { position: absolute; left: 84px; right: 16px; top: 14px; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .rs { position: absolute; left: 84px; right: 16px; top: 38px; font-size: 14px; opacity: .6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row.noimg .rt, .row.noimg .rs { left: 22px; }
+.row.on .rt { color: #1ed760; }
+.sheet-msg { padding: 22px; font-size: 16px; line-height: 23px; opacity: .85; }
+.sheet-msg textarea { width: 100%; height: 110px; margin: 12px 0; background: #121212; color: #fff; border: 1px solid #444; border-radius: 8px; padding: 10px; font-size: 13px; }
+.sheet-msg .pill { margin: 6px 8px 6px 0; }
+
+/* Écran de configuration */
+#setup { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow-y: scroll; -webkit-overflow-scrolling: touch; display: none; background: #121212; }
+#setup-inner { width: 640px; max-width: 92%; margin: 50px auto 60px; }
+#setup h1 { font-size: 34px; margin: 0 0 6px; }
+#setup h3 { font-size: 18px; margin: 34px 0 8px; }
+#setup p, #setup li { font-size: 16px; line-height: 23px; opacity: .8; }
+#setup ol { padding-left: 22px; margin: 6px 0; }
+#setup input[type=text], #setup textarea { width: 100%; padding: 14px; font-size: 16px; background: #222; color: #fff; border: 1px solid #444; border-radius: 8px; -webkit-appearance: none; }
+#setup textarea { height: 90px; font-size: 13px; }
+#setup code { background: #262626; padding: 3px 6px; border-radius: 4px; font-size: 14px; word-break: break-all; -webkit-user-select: text; user-select: text; }
+#setup .pill { margin-top: 14px; }
+#setup-err { color: #ff6b6b; font-size: 15px; margin-top: 12px; min-height: 20px; }
+
+#toast { position: absolute; left: 50%; bottom: 110px; width: 520px; margin-left: -260px; padding: 14px 18px; border-radius: 10px; background: rgba(40,40,40,0.95); font-size: 15px; text-align: center; opacity: 0; -webkit-transition: opacity .3s; transition: opacity .3s; z-index: 20; pointer-events: none; }
+#toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div id="shade"></div>
+
+<!-- ============ LECTEUR ============ -->
+<div id="player">
+  <div id="topbar">
+    <div id="presets"></div>
+    <div id="topright">
+      <span id="clock"></span><button class="iconbtn" id="btn-devices" title="Appareils"></button><button class="iconbtn" id="btn-menu" title="Réglages"></button>
+    </div>
+  </div>
+
+  <div id="art-wrap"><img id="art" alt=""><div id="playflash"></div></div>
+
+  <div id="info">
+    <div id="device-line"></div>
+    <div id="title"></div>
+    <div id="artist"></div>
+    <div id="album"></div>
+    <div id="progress">
+      <div id="bar"><div id="bar-track"><div id="bar-fill"></div></div></div>
+      <div id="times"><span id="t-pos">0:00</span><span id="t-dur">0:00</span></div>
+    </div>
+    <div id="controls">
+      <button class="cbtn small" id="btn-shuffle"></button><button class="cbtn" id="btn-prev"></button><button class="cbtn" id="btn-play"></button><button class="cbtn" id="btn-next"></button><button class="cbtn small" id="btn-repeat"></button>
+    </div>
+  </div>
+
+  <div id="bottom">
+    <button id="btn-like"></button>
+    <div id="vol">
+      <button id="vol-down"></button>
+      <div id="vol-slider"><div id="vol-track"><div id="vol-fill"></div></div><div id="vol-label"></div></div>
+      <button id="vol-up"></button>
+    </div>
+  </div>
+
+  <div id="idle">
+    <h2>Rien en lecture</h2>
+    <p>Lance Spotify sur un appareil, ou choisis-en un ici.</p>
+    <button class="pill" id="idle-devices">Choisir un appareil</button>
+  </div>
+</div>
+
+<!-- ============ CONFIGURATION ============ -->
+<div id="setup"><div id="setup-inner">
+  <h1>Car Thing pour iPad</h1>
+  <p>Télécommande Spotify plein écran. Nécessite un compte Spotify Premium.</p>
+
+  <h3>1. Client ID de ton app Spotify</h3>
+  <ol>
+    <li>Sur <b>developer.spotify.com/dashboard</b>, crée une app (cocher « Web API »).</li>
+    <li>Dans « Redirect URIs », ajoute exactement : <code id="redirect-uri"></code></li>
+    <li>Colle ici le Client ID :</li>
+  </ol>
+  <input type="text" id="cid" placeholder="Client ID (32 caractères)" autocapitalize="off" autocorrect="off" spellcheck="false">
+
+  <h3>2. Connexion</h3>
+  <button class="pill" id="btn-login">Se connecter avec Spotify</button>
+  <div id="setup-err"></div>
+
+  <h3>La page de connexion Spotify ne marche pas sur cet iPad ?</h3>
+  <p>Ouvre cette même adresse sur ton téléphone ou ton PC, connecte-toi, puis dans le menu « ••• » choisis <b>Transférer vers l'iPad</b>. Ouvre le lien reçu sur l'iPad, ou colle-le ici :</p>
+  <textarea id="import-text" placeholder="Lien ou code de transfert" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <button class="pill ghost" id="btn-import">Importer</button>
+</div></div>
+
+<div id="sheet-back"></div>
+<div id="sheet">
+  <div id="sheet-head"><div id="sheet-title"></div><button id="sheet-close">Fermer</button></div>
+  <div id="sheet-body"></div>
+</div>
+<div id="toast"></div>
+<div id="rotate"><div>Tourne l'iPad en paysage<small>Puis verrouille la rotation avec le bouton latéral ou la barre multitâche.</small></div></div>
+
+<script>
+/* Car Thing pour iPad — ES5 uniquement (Safari iOS 9) */
+(function () {
+'use strict';
+
+/* ---------- Icônes ---------- */
+function svg(d) { return '<svg viewBox="0 0 24 24"><path d="' + d + '"/></svg>'; }
+var IC = {
+  play: svg('M8 5v14l11-7z'),
+  pause: svg('M6 5h4v14H6zM14 5h4v14h-4z'),
+  next: svg('M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z'),
+  prev: svg('M6 6h2v12H6zm3.5 6l8.5 6V6z'),
+  shuffle: svg('M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z'),
+  repeat: svg('M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z'),
+  repeatOne: svg('M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4zm-4-2V9h-1l-2 1v1h1.5v4H13z'),
+  heart: svg('M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'),
+  heartO: svg('M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z'),
+  speaker: svg('M17 2H7c-1.1 0-2 .9-2 2v16c0 1.1.9 1.99 2 1.99L17 22c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-5 2c1.1 0 2 .9 2 2s-.9 2-2 2c-1.11 0-2-.9-2-2s.89-2 2-2zm0 16c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z'),
+  more: svg('M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'),
+  volDown: svg('M3 9v6h4l5 5V4L7 9H3z'),
+  volUp: svg('M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z')
+};
+
+/* ---------- Utilitaires ---------- */
+function $(id) { return document.getElementById(id); }
+function now() { return new Date().getTime(); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function fmt(ms) { if (!ms || ms < 0) ms = 0; var s = Math.floor(ms / 1000), m = Math.floor(s / 60); s = s % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function on(el, ev, fn) { el.addEventListener(ev, fn, false); }
+function hasClass(el, c) { return (' ' + el.className + ' ').indexOf(' ' + c + ' ') >= 0; }
+function setClass(el, c, yes) {
+  var has = hasClass(el, c);
+  if (yes && !has) el.className = (el.className + ' ' + c).replace(/^\s+/, '');
+  else if (!yes && has) el.className = (' ' + el.className + ' ').replace(' ' + c + ' ', ' ').replace(/^\s+|\s+$/g, '');
+}
+function pickImage(imgs, min) {
+  if (!imgs || !imgs.length) return '';
+  var best = imgs[0];
+  for (var i = 0; i < imgs.length; i++) { if (imgs[i].width && imgs[i].width >= min && (!best.width || imgs[i].width < best.width || best.width < min)) best = imgs[i]; }
+  return best.url;
+}
+function qs(o) { var a = []; for (var k in o) { if (o.hasOwnProperty(k)) a.push(encodeURIComponent(k) + '=' + encodeURIComponent(o[k])); } return a.join('&'); }
+function parseQS(s) { var o = {}; s = (s || '').replace(/^[?#]/, ''); if (!s) return o; var p = s.split('&'); for (var i = 0; i < p.length; i++) { var kv = p[i].split('='); o[decodeURIComponent(kv[0])] = decodeURIComponent((kv.slice(1).join('=') || '').replace(/\+/g, ' ')); } return o; }
+
+var store = {
+  get: function (k) { try { var v = window.localStorage.getItem('ct_' + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } },
+  set: function (k, v) { try { if (v == null) window.localStorage.removeItem('ct_' + k); else window.localStorage.setItem('ct_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+var toastTimer;
+function toast(msg) { var t = $('toast'); t.innerHTML = esc(msg); setClass(t, 'on', true); clearTimeout(toastTimer); toastTimer = setTimeout(function () { setClass(t, 'on', false); }, 3200); }
+
+/* ---------- SHA-256 (pas de crypto.subtle sur les vieux iOS) ---------- */
+var K256 = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256(ascii) {
+  function rr(v, n) { return (v >>> n) | (v << (32 - n)); }
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var b = [], i, j, t;
+  for (i = 0; i < ascii.length; i++) b.push(ascii.charCodeAt(i) & 0xff);
+  var bitLen = b.length * 8;
+  b.push(0x80);
+  while (b.length % 64 !== 56) b.push(0);
+  for (j = 0; j < 8; j++) { var sh = 8 * (7 - j); b.push(sh >= 32 ? 0 : (bitLen >>> sh) & 0xff); }
+  var w = new Array(64);
+  for (var off = 0; off < b.length; off += 64) {
+    for (t = 0; t < 16; t++) w[t] = (b[off + 4 * t] << 24) | (b[off + 4 * t + 1] << 16) | (b[off + 4 * t + 2] << 8) | b[off + 4 * t + 3];
+    for (t = 16; t < 64; t++) {
+      var s0 = rr(w[t - 15], 7) ^ rr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+      var s1 = rr(w[t - 2], 17) ^ rr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+      w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+    }
+    var a = H[0], bb = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (t = 0; t < 64; t++) {
+      var S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+      var ch = (e & f) ^ (~e & g);
+      var t1 = (h + S1 + ch + K256[t] + w[t]) | 0;
+      var S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+      var maj = (a & bb) ^ (a & c) ^ (bb & c);
+      var t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = bb; bb = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  var out = [];
+  for (i = 0; i < 8; i++) out.push((H[i] >>> 24) & 255, (H[i] >>> 16) & 255, (H[i] >>> 8) & 255, H[i] & 255);
+  return out;
+}
+function b64url(bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function randomString(n) {
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~', out = '', arr = new Uint8Array(n), i;
+  try { window.crypto.getRandomValues(arr); }
+  catch (e) { for (i = 0; i < n; i++) arr[i] = Math.floor(Math.random() * 256) ^ (now() & 255); }
+  for (i = 0; i < n; i++) out += chars.charAt(arr[i] % chars.length);
+  return out;
+}
+
+/* ---------- Authentification (PKCE) ---------- */
+var SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-library-read user-library-modify';
+var REDIRECT = location.protocol + '//' + location.host + location.pathname;
+var auth = { clientId: store.get('clientId'), refresh: store.get('refresh'), access: null, exp: 0 };
+var refreshing = null;
+
+function saveAuth() { store.set('clientId', auth.clientId); store.set('refresh', auth.refresh); }
+
+function login() {
+  var cid = ($('cid').value || '').replace(/\s/g, '');
+  if (!/^[0-9a-f]{32}$/i.test(cid)) { $('setup-err').innerHTML = 'Le Client ID doit faire 32 caractères (0-9, a-f).'; return; }
+  auth.clientId = cid; saveAuth();
+  var verifier = randomString(64), state = randomString(16);
+  store.set('verifier', verifier); store.set('state', state);
+  location.href = 'https://accounts.spotify.com/authorize?' + qs({
+    response_type: 'code', client_id: cid, scope: SCOPES, redirect_uri: REDIRECT,
+    code_challenge_method: 'S256', code_challenge: b64url(sha256(verifier)), state: state
+  });
+}
+
+function tokenRequest(params, cb) {
+  var x = new XMLHttpRequest();
+  x.open('POST', 'https://accounts.spotify.com/api/token', true);
+  x.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) return;
+    var d = null; try { d = JSON.parse(x.responseText); } catch (e) {}
+    if (x.status === 200 && d && d.access_token) {
+      auth.access = d.access_token;
+      auth.exp = now() + (d.expires_in || 3600) * 1000;
+      if (d.refresh_token) auth.refresh = d.refresh_token;
+      saveAuth(); cb(null);
+    } else cb({ status: x.status, data: d });
+  };
+  x.send(qs(params));
+}
+
+function ensureToken(cb) {
+  if (auth.access && now() < auth.exp - 60000) return cb(null);
+  if (!auth.refresh || !auth.clientId) return cb({ status: 0, noauth: true });
+  if (refreshing) { refreshing.push(cb); return; }
+  refreshing = [cb];
+  tokenRequest({ grant_type: 'refresh_token', refresh_token: auth.refresh, client_id: auth.clientId }, function (err) {
+    var q = refreshing; refreshing = null;
+    if (err && err.status >= 400 && err.status < 500) { logout('Session expirée, reconnecte-toi.'); }
+    for (var i = 0; i < q.length; i++) q[i](err);
+  });
+}
+
+function logout(msg) {
+  auth.refresh = null; auth.access = null; auth.exp = 0; saveAuth();
+  showSetup(); if (msg) $('setup-err').innerHTML = esc(msg);
+}
+
+/* ---------- API Spotify ---------- */
+var backoffUntil = 0;
+function api(method, path, body, cb, retried) {
+  ensureToken(function (err) {
+    if (err) { if (cb) cb(err, null, err.status); return; }
+    var x = new XMLHttpRequest();
+    x.open(method, 'https://api.spotify.com/v1' + path, true);
+    x.setRequestHeader('Authorization', 'Bearer ' + auth.access);
+    if (body != null) x.setRequestHeader('Content-Type', 'application/json');
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      if (x.status === 401 && !retried) { auth.exp = 0; auth.access = null; api(method, path, body, cb, true); return; }
+      if (x.status === 429) { backoffUntil = now() + (parseInt(x.getResponseHeader('Retry-After'), 10) || 5) * 1000; }
+      var d = null; try { d = x.responseText ? JSON.parse(x.responseText) : null; } catch (e) {}
+      if (!cb) return;
+      if (x.status >= 200 && x.status < 300) cb(null, d, x.status);
+      else cb({ status: x.status, data: d }, d, x.status);
+    };
+    x.send(body != null ? JSON.stringify(body) : null);
+  });
+}
+function img(url) { return url || ''; }
+
+function playerErr(err) {
+  if (!err) return;
+  var reason = err.data && err.data.error && err.data.error.reason;
+  if (err.status === 404 || reason === 'NO_ACTIVE_DEVICE') { toast('Aucun appareil actif. Choisis-en un.'); openDevices(); }
+  else if (err.status === 403) toast(reason === 'PREMIUM_REQUIRED' ? 'Spotify Premium est requis.' : 'Action non autorisée sur cet appareil.');
+  else if (err.status === 429) toast('Trop de requêtes, patiente un instant.');
+  else if (err.status === 0) toast('Pas de connexion réseau.');
+  else toast('Erreur Spotify (' + err.status + ').');
+}
+
+/* ---------- État du lecteur ---------- */
+var S = { item: null, id: null, playing: false, pos: 0, dur: 0, sync: 0, shuffle: false, repeat: 'off', device: null, ctx: null, liked: null, likeApi: 'new' };
+var volLockUntil = 0, seekLockUntil = 0, playLockUntil = 0, pollTimer = null, polling = false;
+
+function poll() {
+  clearTimeout(pollTimer);
+  if (polling) return;
+  if (now() < backoffUntil) { schedule(backoffUntil - now()); return; }
+  polling = true;
+  api('GET', '/me/player?additional_types=episode', null, function (err, d, status) {
+    polling = false;
+    if (err && err.noauth) return;
+    if (!err) { if (status === 204 || !d) render(null); else render(d); }
+    schedule();
+  });
+}
+function schedule(ms) { clearTimeout(pollTimer); pollTimer = setTimeout(poll, ms || (document.hidden ? 6000 : (S.playing ? 2000 : 3000))); }
+function pollSoon() { schedule(450); }
+
+function render(st) {
+  var player = $('player');
+  if (!st || !st.item) {
+    setClass(player, 'is-idle', true);
+    S.playing = false; S.device = st ? st.device : null; S.ctx = null;
+    if (st && st.device) { $('idle').getElementsByTagName('p')[0].innerHTML = esc('Connecté à ' + st.device.name + ' — rien en lecture.'); }
+    else { $('idle').getElementsByTagName('p')[0].innerHTML = 'Lance Spotify sur un appareil, ou choisis-en un ici.'; }
+    renderPresets();
+    return;
+  }
+  setClass(player, 'is-idle', false);
+  var it = st.item, isEp = it.type === 'episode';
+  if (now() > playLockUntil) S.playing = !!st.is_playing;
+  if (now() > seekLockUntil) { S.pos = st.progress_ms || 0; S.sync = now(); }
+  S.dur = it.duration_ms || 0;
+  S.shuffle = !!st.shuffle_state; S.repeat = st.repeat_state || 'off';
+  S.device = st.device || null;
+  S.ctx = st.context || null;
+  S.item = it;
+
+  if (it.id !== S.id) {
+    S.id = it.id;
+    $('title').innerHTML = esc(it.name);
+    var artists = [];
+    if (isEp) artists.push(it.show ? it.show.name : '');
+    else if (it.artists) for (var i = 0; i < it.artists.length; i++) artists.push(it.artists[i].name);
+    $('artist').innerHTML = esc(artists.join(', '));
+    $('album').innerHTML = esc(isEp ? '' : (it.album ? it.album.name : ''));
+    var img = pickImage(isEp ? it.images : (it.album && it.album.images), 400);
+    setArt(img);
+    S.liked = null; renderLike();
+    if (!isEp && it.uri) checkLiked(it.uri, it.id);
+  }
+  var dev = S.device;
+  $('device-line').innerHTML = dev ? esc('▶ ' + dev.name) : '';
+  renderPlay(); renderModes(); renderVolume(); renderPresets(); tick();
+}
+
+function renderPlay() { $('btn-play').innerHTML = S.playing ? IC.pause : IC.play; }
+function renderModes() {
+  setClass($('btn-shuffle'), 'on', S.shuffle);
+  $('btn-repeat').innerHTML = S.repeat === 'track' ? IC.repeatOne : IC.repeat;
+  setClass($('btn-repeat'), 'on', S.repeat !== 'off');
+}
+function renderLike() {
+  var b = $('btn-like');
+  b.style.visibility = (S.likeApi === 'none' || !S.item || S.item.type === 'episode') ? 'hidden' : 'visible';
+  b.innerHTML = S.liked ? IC.heart : IC.heartO;
+  setClass(b, 'on', !!S.liked);
+}
+function renderVolume() {
+  var dev = S.device, ok = dev && dev.supports_volume !== false && dev.volume_percent != null;
+  setClass($('vol'), 'disabled', !ok);
+  if (ok && now() > volLockUntil) setVolUI(dev.volume_percent);
+  if (!ok) $('vol-label').innerHTML = 'Volume non réglable sur cet appareil';
+}
+function setVolUI(v) { $('vol-fill').style.width = v + '%'; $('vol-label').innerHTML = 'Volume ' + v + ' %'; }
+
+function tick() {
+  var p = S.pos + (S.playing && now() > seekLockUntil ? now() - S.sync : 0);
+  if (S.playing && now() <= seekLockUntil) p = S.pos;
+  p = clamp(p, 0, S.dur || 0);
+  $('bar-fill').style.width = (S.dur ? (p / S.dur * 100) : 0) + '%';
+  $('t-pos').innerHTML = fmt(p);
+  $('t-dur').innerHTML = fmt(S.dur);
+  if (S.playing && S.dur && p >= S.dur - 300) pollSoon();
+}
+
+/* Pochette + couleur dominante */
+function setArt(url) {
+  var img = $('art');
+  if (!url) { img.style.visibility = 'hidden'; setBg(42, 42, 42); return; }
+  img.style.visibility = 'visible';
+  img.src = url;
+  var probe = new Image();
+  try { probe.crossOrigin = 'anonymous'; } catch (e) {}
+  probe.onload = function () {
+    try {
+      var c = document.createElement('canvas'); c.width = 12; c.height = 12;
+      var x = c.getContext('2d'); x.drawImage(probe, 0, 0, 12, 12);
+      var px = x.getImageData(0, 0, 12, 12).data, r = 0, g = 0, b = 0, wsum = 0;
+      for (var i = 0; i < px.length; i += 4) {
+        var mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]);
+        var w = 1 + (mx - mn) / 32; // favorise les pixels saturés
+        r += px[i] * w; g += px[i + 1] * w; b += px[i + 2] * w; wsum += w;
+      }
+      r /= wsum; g /= wsum; b /= wsum;
+      var l = 0.299 * r + 0.587 * g + 0.114 * b, k = l > 0 ? clamp(95 / l, 0.35, 1.6) : 1;
+      setBg(Math.round(clamp(r * k, 0, 255)), Math.round(clamp(g * k, 0, 255)), Math.round(clamp(b * k, 0, 255)));
+    } catch (e) { setBg(60, 60, 60); }
+  };
+  probe.onerror = function () { setBg(60, 60, 60); };
+  probe.src = img(url);
+}
+function setBg(r, g, b) { $('bg').style.backgroundColor = 'rgb(' + r + ',' + g + ',' + b + ')'; }
+
+/* J'aime (nouvelle API /me/library, repli sur l'ancienne /me/tracks) */
+function checkLiked(uri, id) {
+  function done(v) { if (S.id === id) { S.liked = v; renderLike(); } }
+  if (S.likeApi === 'none') return;
+  if (S.likeApi === 'new') {
+    api('GET', '/me/library/contains?uris=' + encodeURIComponent(uri), null, function (err, d) {
+      if (!err && d && d.length !== undefined) return done(!!d[0]);
+      S.likeApi = 'old'; checkLiked(uri, id);
+    });
+  } else {
+    api('GET', '/me/tracks/contains?ids=' + encodeURIComponent(id), null, function (err, d) {
+      if (!err && d && d.length !== undefined) return done(!!d[0]);
+      S.likeApi = 'none'; renderLike();
+    });
+  }
+}
+function toggleLike() {
+  if (!S.item || S.liked === null) return;
+  var want = !S.liked, method = want ? 'PUT' : 'DELETE';
+  S.liked = want; renderLike();
+  var cb = function (err) { if (err) { S.liked = !want; renderLike(); playerErr(err); } else toast(want ? 'Ajouté aux Titres likés' : 'Retiré des Titres likés'); };
+  if (S.likeApi === 'old') api(method, '/me/tracks?ids=' + encodeURIComponent(S.item.id), null, cb);
+  else api(method, '/me/library', { uris: [S.item.uri] }, cb);
+}
+
+/* ---------- Commandes ---------- */
+function flash(icon) { var f = $('playflash'); f.innerHTML = icon; setClass(f, 'on', true); setTimeout(function () { setClass(f, 'on', false); }, 60); }
+function togglePlay() {
+  var want = !S.playing;
+  S.pos = S.pos + (S.playing ? now() - S.sync : 0); S.sync = now();
+  S.playing = want; playLockUntil = now() + 1500; renderPlay(); flash(want ? IC.play : IC.pause);
+  api('PUT', '/me/player/' + (want ? 'play' : 'pause'), null, function (err) {
+    if (err) { S.playing = !want; playLockUntil = 0; renderPlay(); playerErr(err); }
+    pollSoon();
+  });
+}
+function skip(dir) {
+  var w = $('art-wrap'); setClass(w, dir > 0 ? 'sl' : 'sr', true);
+  setTimeout(function () { setClass(w, 'sl', false); setClass(w, 'sr', false); }, 250);
+  api('POST', '/me/player/' + (dir > 0 ? 'next' : 'previous'), null, function (err) { if (err) playerErr(err); setTimeout(poll, 350); });
+}
+function toggleShuffle() {
+  S.shuffle = !S.shuffle; renderModes();
+  api('PUT', '/me/player/shuffle?state=' + S.shuffle, null, function (err) { if (err) { S.shuffle = !S.shuffle; renderModes(); playerErr(err); } pollSoon(); });
+}
+function cycleRepeat() {
+  var nx = S.repeat === 'off' ? 'context' : (S.repeat === 'context' ? 'track' : 'off'), prev = S.repeat;
+  S.repeat = nx; renderModes();
+  api('PUT', '/me/player/repeat?state=' + nx, null, function (err) { if (err) { S.repeat = prev; renderModes(); playerErr(err); } pollSoon(); });
+}
+var volSendTimer = null, volPending = null;
+function setVolume(v, immediate) {
+  v = clamp(Math.round(v), 0, 100);
+  if (S.device) S.device.volume_percent = v;
+  volLockUntil = now() + 2500; setVolUI(v); volPending = v;
+  if (volSendTimer && !immediate) return;
+  clearTimeout(volSendTimer);
+  volSendTimer = setTimeout(function () {
+    volSendTimer = null;
+    var val = volPending;
+    api('PUT', '/me/player/volume?volume_percent=' + val, null, function (err) { if (err) playerErr(err); });
+  }, immediate ? 0 : 250);
+}
+function seekTo(frac) {
+  if (!S.dur) return;
+  var ms = Math.round(clamp(frac, 0, 1) * S.dur);
+  S.pos = ms; S.sync = now(); seekLockUntil = now() + 1200; tick();
+  api('PUT', '/me/player/seek?position_ms=' + ms, null, function (err) { if (err) playerErr(err); seekLockUntil = 0; S.sync = now(); pollSoon(); });
+}
+function playContext(uri) {
+  api('PUT', '/me/player/play', { context_uri: uri }, function (err) { if (err) playerErr(err); else setTimeout(poll, 500); });
+}
+
+/* ---------- Gestes ---------- */
+function relX(el, e) {
+  var t = e.changedTouches ? e.changedTouches[0] : e, r = el.getBoundingClientRect();
+  return (t.clientX - r.left) / r.width;
+}
+function bindArtGestures() {
+  var el = $('art-wrap'), sx = 0, sy = 0, st = 0, moved = false;
+  on(el, 'touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = now(); moved = false; setClass(el, 'press', true); });
+  on(el, 'touchmove', function (e) { var t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) { moved = true; setClass(el, 'press', false); } e.preventDefault(); });
+  on(el, 'touchend', function (e) {
+    setClass(el, 'press', false);
+    var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) skip(dx < 0 ? 1 : -1);
+    else if (!moved && now() - st < 500) togglePlay();
+    e.preventDefault();
+  });
+  on(el, 'click', function () { togglePlay(); }); // souris (test sur ordinateur)
+}
+function bindSlider(el, onMove, onEnd) {
+  var active = false;
+  function mv(e) { if (!active) return; onMove(clamp(relX(el, e), 0, 1)); e.preventDefault(); }
+  on(el, 'touchstart', function (e) { active = true; mv(e); });
+  on(el, 'touchmove', mv);
+  on(el, 'touchend', function (e) { if (!active) return; active = false; onEnd(clamp(relX(el, e), 0, 1)); e.preventDefault(); });
+  on(el, 'mousedown', function (e) { active = true; mv(e); });
+  on(document, 'mousemove', mv);
+  on(document, 'mouseup', function (e) { if (!active) return; active = false; onEnd(clamp(relX(el, e), 0, 1)); });
+}
+
+/* ---------- Presets (comme les 4 boutons du Car Thing) ---------- */
+var presets = store.get('presets') || [null, null, null, null];
+function renderPresets() {
+  var h = '', cur = S.ctx && S.ctx.uri;
+  for (var i = 0; i < 4; i++) {
+    var p = presets[i];
+    if (p) h += '<button class="preset' + (p.img ? '' : ' noimg') + (cur === p.uri ? ' active' : '') + '" data-i="' + i + '">' + (p.img ? '<img src="' + esc(img(p.img)) + '">' : '') + '<span class="pname">' + esc(p.name) + '</span></button>';
+    else h += '<button class="preset empty" data-i="' + i + '"><span class="pnum">' + (i + 1) + '</span><span class="pname">+ Ajouter</span></button>';
+  }
+  if ($('presets').innerHTML !== h) $('presets').innerHTML = h;
+}
+function bindPresets() {
+  var box = $('presets'), timer = null, longed = false, idx = -1;
+  function target(e) { var el = e.target; while (el && el !== box) { if (el.getAttribute && el.getAttribute('data-i') !== null) return el; el = el.parentNode; } return null; }
+  function start(e) {
+    var el = target(e); if (!el) return; idx = parseInt(el.getAttribute('data-i'), 10); longed = false;
+    timer = setTimeout(function () { longed = true; openPresetPicker(idx); }, 650);
+  }
+  function end(e) {
+    clearTimeout(timer); if (idx < 0) return;
+    var i = idx; idx = -1; if (longed) { e.preventDefault(); return; }
+    if (presets[i]) { playContext(presets[i].uri); toast('Lecture : ' + presets[i].name); } else openPresetPicker(i);
+    e.preventDefault();
+  }
+  on(box, 'touchstart', start); on(box, 'touchend', end);
+  on(box, 'touchmove', function () { clearTimeout(timer); idx = -1; });
+  on(box, 'mousedown', start); on(box, 'mouseup', end);
+}
+
+/* ---------- Feuilles ---------- */
+var sheetRows = [];
+function openSheet(title, html) {
+  $('sheet-title').innerHTML = esc(title); $('sheet-body').innerHTML = html; $('sheet-body').scrollTop = 0;
+  $('sheet').style.display = 'block'; $('sheet-back').style.display = 'block';
+}
+function closeSheet() { $('sheet').style.display = 'none'; $('sheet-back').style.display = 'none'; sheetRows = []; }
+function rowsHtml(rows) {
+  sheetRows = rows; var h = '';
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    h += '<button class="row' + (r.img === undefined ? ' noimg' : '') + (r.on ? ' on' : '') + '" data-r="' + i + '">' +
+      (r.img === undefined ? '' : (r.img ? '<img src="' + esc(img(r.img)) + '">' : '<span class="ph"></span>')) +
+      '<span class="rt">' + esc(r.title) + '</span><span class="rs">' + esc(r.sub || '') + '</span></button>';
+  }
+  return h;
+}
+function sheetClick(e) {
+  var el = e.target;
+  while (el && el.id !== 'sheet-body') {
+    if (el.getAttribute && el.getAttribute('data-r') !== null) { var r = sheetRows[parseInt(el.getAttribute('data-r'), 10)]; if (r && r.action) r.action(); return; }
+    if (el.getAttribute && el.getAttribute('data-act')) { var a = el.getAttribute('data-act'); if (ACTIONS[a]) ACTIONS[a](); return; }
+    el = el.parentNode;
+  }
+}
+
+function openDevices() {
+  openSheet('Appareils', '<div class="sheet-msg">Recherche…</div>');
+  api('GET', '/me/player/devices', null, function (err, d) {
+    if (err) { $('sheet-body').innerHTML = '<div class="sheet-msg">Impossible de récupérer les appareils.</div>'; return; }
+    var list = (d && d.devices) || [], rows = [];
+    for (var i = 0; i < list.length; i++) {
+      (function (dv) {
+        rows.push({ title: dv.name, sub: dv.type + (dv.is_active ? ' · actif' : ''), on: dv.is_active, action: function () {
+          closeSheet(); toast('Transfert vers ' + dv.name + '…');
+          api('PUT', '/me/player', { device_ids: [dv.id], play: true }, function (er) { if (er) playerErr(er); setTimeout(poll, 800); });
+        } });
+      })(list[i]);
+    }
+    $('sheet-body').innerHTML = rows.length ? rowsHtml(rows) : '<div class="sheet-msg">Aucun appareil trouvé. Ouvre l\'app Spotify sur ton téléphone, ton PC ou ton enceinte, puis réessaie.</div>';
+  });
+}
+
+function openPresetPicker(i) {
+  openSheet('Preset ' + (i + 1), '<div class="sheet-msg">Chargement des playlists…</div>');
+  var rows = [];
+  function assign(p) { presets[i] = p; store.set('presets', presets); renderPresets(); closeSheet(); toast('Preset ' + (i + 1) + ' : ' + p.name); }
+  if (S.item && S.item.album && S.item.album.uri) {
+    var al = S.item.album, alImg = pickImage(al.images, 60);
+    rows.push({ title: 'Album en cours : ' + al.name, sub: 'Album', img: alImg, action: function () { assign({ uri: al.uri, name: al.name, img: alImg }); } });
+  }
+  if (presets[i]) rows.push({ title: 'Vider ce preset', sub: presets[i].name, action: function () { presets[i] = null; store.set('presets', presets); renderPresets(); closeSheet(); } });
+  var url = '/me/playlists?limit=50', pages = 0;
+  function load() {
+    api('GET', url, null, function (err, d) {
+      if (!err && d && d.items) {
+        for (var k = 0; k < d.items.length; k++) {
+          (function (pl) {
+            if (!pl) return;
+            var im = pickImage(pl.images, 60);
+            rows.push({ title: pl.name, sub: 'Playlist' + (pl.owner && pl.owner.display_name ? ' · ' + pl.owner.display_name : ''), img: im, action: function () { assign({ uri: pl.uri, name: pl.name, img: im }); } });
+          })(d.items[k]);
+        }
+        pages++;
+        if (d.next && pages < 4) { url = d.next.replace('https://api.spotify.com/v1', ''); load(); return; }
+      }
+      $('sheet-body').innerHTML = rows.length ? rowsHtml(rows) : '<div class="sheet-msg">Aucune playlist trouvée.</div>';
+    });
+  }
+  load();
+}
+
+var ACTIONS = {
+  transfer: function () {
+    var link = REDIRECT + '#' + qs({ cid: auth.clientId, 'import': auth.refresh });
+    // Cet appareil arrête d'utiliser le jeton : l'iPad devient le seul détenteur.
+    clearTimeout(pollTimer); auth.refresh = null; auth.access = null; saveAuth();
+    var mail = 'mailto:?' + qs({ subject: 'Car Thing iPad', body: 'Ouvre ce lien sur l\'iPad :\n\n' + link }).replace(/\+/g, '%20');
+    $('sheet-body').innerHTML = '<div class="sheet-msg">Envoie ce lien à ton iPad (par e-mail ou Notes iCloud) et ouvre-le là-bas. <b>Cet appareil est maintenant déconnecté</b> pour que l\'iPad garde la session.<textarea readonly id="tr-link">' + esc(link) + '</textarea>' +
+      '<a class="pill" href="' + esc(mail) + '">Envoyer par e-mail</a><button class="pill ghost" data-act="copy">Copier</button><button class="pill ghost" data-act="reload">Terminé</button><br><br><small>Ce lien donne accès au contrôle de ton Spotify : ne le partage avec personne.</small></div>';
+  },
+  copy: function () { var t = $('tr-link'); t.focus(); t.select(); try { t.setSelectionRange(0, 9999); } catch (e) {} try { document.execCommand('copy'); toast('Copié'); } catch (e) { toast('Sélectionne et copie le texte.'); } },
+  reload: function () { location.reload(); },
+  logout: function () { closeSheet(); logout(''); }
+};
+function openMenu() {
+  openSheet('Réglages',
+    '<div class="sheet-msg"><b>Astuces</b><br>• Tape la pochette : lecture/pause. Glisse-la : titre suivant/précédent.<br>• Appui long sur un preset pour le changer.<br>• Plein écran : bouton Partager → « Écran d\'accueil ».<br>• Pour garder l\'écran allumé : Réglages iPad → Général → Verrouillage auto → Jamais.</div>' +
+    rowsHtml([
+      { title: 'Transférer vers l\'iPad', sub: 'Pour connecter un iPad qui n\'arrive pas à afficher la page Spotify', action: function () { ACTIONS.transfer(); } },
+      { title: 'Choisir un appareil', sub: 'Où joue la musique', action: function () { openDevices(); } },
+      { title: 'Se déconnecter', sub: '', action: ACTIONS.logout }
+    ]));
+}
+
+/* ---------- Écrans ---------- */
+function showSetup() {
+  clearTimeout(pollTimer);
+  $('player').style.display = 'none'; $('setup').style.display = 'block';
+  $('redirect-uri').innerHTML = esc(REDIRECT);
+  if (auth.clientId) $('cid').value = auth.clientId;
+}
+function showPlayer() {
+  $('setup').style.display = 'none'; $('player').style.display = 'block';
+  renderPresets(); poll();
+}
+function importCode(text) {
+  text = (text || '').replace(/\s/g, '');
+  var p = parseQS(text.indexOf('#') >= 0 ? text.split('#')[1] : text);
+  if (p['import'] && p.cid) { auth.clientId = p.cid; auth.refresh = p['import']; auth.access = null; auth.exp = 0; saveAuth(); return true; }
+  return false;
+}
+
+/* Tap immédiat (évite le délai de 300 ms d'iOS 6) */
+function tap(el, fn) {
+  var sx = 0, sy = 0, moved = false, touched = false;
+  on(el, 'touchstart', function (e) { var t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; touched = true; setClass(el, 'down', true); });
+  on(el, 'touchmove', function (e) { var t = e.touches[0]; if (Math.abs(t.clientX - sx) > 10 || Math.abs(t.clientY - sy) > 10) { moved = true; setClass(el, 'down', false); } });
+  on(el, 'touchend', function (e) { setClass(el, 'down', false); if (!moved) { e.preventDefault(); fn(e); } });
+  on(el, 'click', function (e) { if (touched) { touched = false; return; } fn(e); });
+}
+
+function updateClock() { var d = new Date(), m = d.getMinutes(); $('clock').innerHTML = d.getHours() + ':' + (m < 10 ? '0' : '') + m; }
+
+function init() {
+  $('btn-play').innerHTML = IC.play; $('btn-next').innerHTML = IC.next; $('btn-prev').innerHTML = IC.prev;
+  $('btn-shuffle').innerHTML = IC.shuffle; $('btn-repeat').innerHTML = IC.repeat; $('btn-like').innerHTML = IC.heartO;
+  $('btn-devices').innerHTML = IC.speaker; $('btn-menu').innerHTML = IC.more;
+  $('vol-down').innerHTML = IC.volDown; $('vol-up').innerHTML = IC.volUp;
+
+  tap($('btn-play'), togglePlay);
+  tap($('btn-next'), function () { skip(1); });
+  tap($('btn-prev'), function () { skip(-1); });
+  tap($('btn-shuffle'), toggleShuffle);
+  tap($('btn-repeat'), cycleRepeat);
+  tap($('btn-like'), toggleLike);
+  tap($('btn-devices'), openDevices);
+  tap($('idle-devices'), openDevices);
+  tap($('btn-menu'), openMenu);
+  tap($('vol-down'), function () { if (S.device && S.device.volume_percent != null) setVolume(S.device.volume_percent - 8, true); });
+  tap($('vol-up'), function () { if (S.device && S.device.volume_percent != null) setVolume(S.device.volume_percent + 8, true); });
+  tap($('sheet-close'), closeSheet);
+  tap($('sheet-back'), closeSheet);
+  tap($('sheet-body'), sheetClick);
+  tap($('btn-login'), login);
+  tap($('btn-import'), function () { if (importCode($('import-text').value)) showPlayer(); else $('setup-err').innerHTML = 'Code de transfert non reconnu.'; });
+
+  bindArtGestures();
+  bindPresets();
+  bindSlider($('bar'), function (f) { $('bar-fill').style.width = (f * 100) + '%'; $('t-pos').innerHTML = fmt(f * S.dur); seekLockUntil = now() + 5000; }, seekTo);
+  bindSlider($('vol-slider'), function (f) { if (hasClass($('vol'), 'disabled')) return; setVolume(f * 100); }, function (f) { if (hasClass($('vol'), 'disabled')) return; setVolume(f * 100, true); });
+
+  // Empêche le « rebond » de la page sauf dans les listes défilantes
+  on(document, 'touchmove', function (e) {
+    var el = e.target;
+    while (el && el !== document.body) { if (el.id === 'sheet-body' || el.id === 'setup') return; el = el.parentNode; }
+    e.preventDefault();
+  });
+
+  setInterval(tick, 500);
+  setInterval(updateClock, 10000); updateClock();
+
+  // Retour de Spotify (?code=…) ou lien de transfert (#import=…)
+  var q = parseQS(location.search), hh = parseQS(location.hash);
+  if (hh['import'] && importCode(location.hash)) { try { history.replaceState(null, '', REDIRECT); } catch (e) {} showPlayer(); return; }
+  if (q.code || q.error) {
+    try { history.replaceState(null, '', REDIRECT); } catch (e) {}
+    if (q.error || q.state !== store.get('state')) { showSetup(); $('setup-err').innerHTML = 'Connexion refusée ou expirée (' + esc(q.error || 'state') + ').'; return; }
+    tokenRequest({ grant_type: 'authorization_code', code: q.code, redirect_uri: REDIRECT, client_id: auth.clientId, code_verifier: store.get('verifier') }, function (err) {
+      store.set('verifier', null); store.set('state', null);
+      if (err) { showSetup(); $('setup-err').innerHTML = 'Échec de la connexion (' + err.status + '). Vérifie la Redirect URI.'; }
+      else showPlayer();
+    });
+    return;
+  }
+  if (auth.refresh && auth.clientId) showPlayer(); else showSetup();
+}
+
+init();
+})();
+</script>
+</body>
+</html>
