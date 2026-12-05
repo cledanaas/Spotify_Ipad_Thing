@@ -211,6 +211,10 @@ svg { display: block; fill: currentColor; }
 
 <script>
 /* Car Thing pour iPad — ES5 uniquement (Safari iOS 9) */
+window.onerror = function (msg, src, line) {
+  var el = document.getElementById('setup-err');
+  if (el) el.innerHTML = 'Erreur JS : ' + String(msg).replace(/</g, '&lt;') + ' (ligne ' + line + ')';
+};
 (function () {
 'use strict';
 
@@ -316,12 +320,18 @@ var refreshing = null;
 function saveAuth() { store.set('clientId', auth.clientId); store.set('refresh', auth.refresh); }
 
 function login() {
+  try { loginInner(); } catch (e) { $('setup-err').innerHTML = esc('Erreur : ' + (e && e.message ? e.message : e)); }
+}
+function loginInner() {
+  $('setup-err').innerHTML = 'Préparation…';
   var cid = ($('cid').value || '').replace(/\s/g, '');
   if (!/^[0-9a-f]{32}$/i.test(cid)) { $('setup-err').innerHTML = 'Le Client ID doit faire 32 caractères (0-9, a-f).'; return; }
   auth.clientId = cid; saveAuth();
   var verifier = randomString(64), state = randomString(16);
   store.set('verifier', verifier); store.set('state', state);
-  location.href = 'https://accounts.spotify.com/authorize?' + qs({
+  if (store.get('state') !== state) { $('setup-err').innerHTML = 'Impossible d\'enregistrer les données (navigation privée activée ?). Désactive-la dans Safari et réessaie.'; return; }
+  $('setup-err').innerHTML = 'Ouverture de la page Spotify… Si rien ne s\'ouvre, ton iPad ne parvient pas à joindre accounts.spotify.com.';
+  window.location.href = 'https://accounts.spotify.com/authorize?' + qs({
     response_type: 'code', client_id: cid, scope: SCOPES, redirect_uri: REDIRECT,
     code_challenge_method: 'S256', code_challenge: b64url(sha256(verifier)), state: state
   });
